@@ -1,0 +1,168 @@
+/* Меню лаунчера. Цвет фона берётся из info.js выбранной игры (--game). */
+:root {
+  --game: #2F6B2A;
+  --ink: #fff;
+  --ink-soft: rgba(255, 255, 255, .8);
+  --line: rgba(255, 255, 255, .3);
+  --pad: clamp(20px, 5vw, 64px);
+  --display: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --text: 'Golos Text', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--game); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--game);
+  color: var(--ink);
+  font: 400 18px/1.5 var(--text);
+  transition: background-color .35s ease;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 22px var(--pad) 18px;
+}
+.wordmark { font: 700 18px/1 var(--display); letter-spacing: -.01em; }
+.tip { font-size: 14px; color: var(--ink-soft); text-align: right; }
+.tip kbd {
+  font: 600 13px/1 var(--text);
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: var(--ink);
+  color: var(--game);
+}
+
+/* Выбранная игра: обложка и описание */
+.layout { display: flex; flex-direction: column; }
+.hero {
+  order: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  padding: 6px var(--pad) 36px;
+}
+.cover {
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, .22);
+  outline: 1px solid var(--line);
+}
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.title {
+  margin: 0 0 18px;
+  font: 700 clamp(38px, 5.6vw, 72px)/1.02 var(--display);
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.desc { max-width: 32em; margin: 0 0 22px; }
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.controls dt { font-weight: 600; max-width: 15em; }
+.controls dd { margin: 0; color: var(--ink-soft); }
+.controls .solo { grid-column: 1 / -1; color: var(--ink-soft); }
+
+.progress { margin: 0 0 26px; font-size: 16px; }
+.progress:empty { display: none; }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+.play {
+  display: inline-block;
+  padding: 17px 40px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--game);
+  font: 700 18px/1 var(--display);
+  text-decoration: none;
+  transition: transform .12s ease;
+}
+.play:hover { transform: scale(1.04); }
+.play:active { transform: scale(.98); }
+.reset {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: 400 15px/1.4 var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.reset:hover { color: var(--ink); }
+
+/* Полка с играми */
+.shelf {
+  order: 2;
+  position: relative;
+  display: flex;
+  gap: 18px;
+  padding: 8px var(--pad) 36px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--pad);
+  scrollbar-width: thin;
+}
+.shelf button {
+  flex: 0 0 clamp(150px, 17vw, 230px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: 600 15px/1.3 var(--text);
+  cursor: pointer;
+  opacity: .62;
+  scroll-snap-align: start;
+  transition: opacity .2s ease;
+}
+.shelf button:hover { opacity: .9; }
+.shelf button[aria-pressed="true"] { opacity: 1; }
+.shelf .thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 9px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, .25);
+  outline: 3px solid transparent;
+  outline-offset: 3px;
+}
+.shelf .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shelf button[aria-pressed="true"] .thumb { outline-color: var(--ink); }
+
+/* Обложка-заглушка для игр без cover.jpg: первая буква названия */
+.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font: 700 clamp(40px, 7vw, 120px)/1 var(--display);
+  color: var(--ink-soft);
+}
+.shelf .letter { font-size: 44px; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+.shelf button:focus-visible { outline: none; }
+.shelf button:focus-visible .thumb { outline-color: var(--ink); outline-style: dashed; }
+
+.empty { padding: 8vh var(--pad); max-width: 40em; }
+
