@@ -131,20 +131,39 @@ if(mouseInGame()){
   }
   }
 }
+function onBuyButton(){
+  return (mouseX>X+20 && mouseX<X+130 && mouseY>Y+20 && mouseY<Y+130) ||
+         (mouseX>X+250 && mouseX<X+400 && mouseY>Y+20 && mouseY<Y+130) ||
+         (mouseX>X+20 && mouseX<X+130 && mouseY>Y+250 && mouseY<Y+400) ||
+         (mouseX>X+250 && mouseX<X+400 && mouseY>Y+250 && mouseY<Y+400)
+}
+// мышь над кнопкой «улучшить» или «продать» (те же зоны, что в draw)
+function onUpgradeButton(){
+  return (mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+20 && mouseY<Y2+130) ||
+         (mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+280 && mouseY<Y2+400)
+}
 function mouseClicked(){
-  // FIX: клики за пределами игрового поля не обрабатываем
+  // FIX: клики за пределами игрового поля не обрабатываем, только закрываем открытое меню
   if(!mouseInGame()){
+    if(lvltrue == true && win != true && lose != true && gamepause != true){
+      twr = false
+      upgrade = false
+    }
     return
   }
   if(lvltrue == true){
+    // меню, открытые до этого клика: меню, которое открывается этим же кликом, закрывать не нужно
+    let twrWasOpen = twr
+    let upgradeWasOpen = upgrade
     if(money>=100 && spawn != false && gamepause != true && lose != true && win != true && not > 9){ 
       twr = true
       X = mouseX-(mouseX%100)-150
       Y = mouseY-(mouseY%100)-150
     }
-      if(dist(mouseX,mouseY,X+200,Y+200)>240 && twr == true && win!=true && lose != true && gamepause != true){
-        twr = false
-      }
+      // меню покупки башни закрывается кликом в любое место, кроме кнопок башен
+    if(twrWasOpen && twr == true && !onBuyButton() && win!=true && lose != true && gamepause != true){
+      twr = false
+    }
 
     if(gameMatrix[matrixY][matrixX]!=0 && gameMatrix[matrixY][matrixX]<=3 && gameMatrix[matrixY][matrixX]!=9 && gamepause != true && twr != true && not > 5){
       upgrade = true
@@ -159,9 +178,9 @@ function mouseClicked(){
         }
       }
     }
-    if(dist(mouseX,mouseY,X2+200,Y2+200)>240 && upgrade == true && win!=true && lose != true && gamepause != true){
+    if(upgradeWasOpen && upgrade == true && !onUpgradeButton() && win!=true && lose != true && gamepause != true){
         upgrade = false
-      }
+    }
     
   if(gamepause != true){
     if(lose == true && dist(mouseX,mouseY,788,614)<80){
@@ -391,6 +410,7 @@ if(lvltrue == true){
   }
   for(let i=0;i<tpula.length;i++){
     tpula[i].show();
+    tpula[i].drawShell();
   }
   for(let i=0;i<tower.length;i++){
     tower[i].show();
@@ -413,9 +433,8 @@ if(lvltrue == true){
           enemy[e].dopuron = tpula[t].lvl * (1/3)
         }
       }
-      if(dist(enemy[e].xe+30,enemy[e].ye+30,tpula[t].x,tpula[t].y)<100 && tpula[t].type == 1){
+       if(tpula[t].type == 1 && tpula[t].landed && dist(enemy[e].xe+30,enemy[e].ye+30,tpula[t].x,tpula[t].y)<MORTAR_R){
         enemy[e].hp -= tpula[t].uron
-        tpula[t].used = 1
       }
   }
 }
@@ -532,46 +551,67 @@ if(spawn == false && lose!=true && win!= true && gamepause != true && dont != tr
           }
        }
 
-          if(mouseX>X+20 && mouseX<X+130 && mouseY>Y+20 && mouseY<Y+130 && mouseIsPressed){
-          twr = false
-            money -= 100
-            tower.push(new Tower(X+150,Y+150,0,1,40))
-            matrixX=(X+150)/100
-            matrixY=(Y+150)/100
-            gameMatrix[matrixY][matrixX]=1
-            not = 0 
-          }
-          if(mouseX>X+220 && mouseX<X+400 && mouseY>Y+20 && mouseY<Y+130 && money>=150 && mouseIsPressed){
-          twr = false
-            money -= 150
-            tower.push(new Tower(X+150,Y+150,1,1,90))
-            matrixX=(X+150)/100
-            matrixY=(Y+150)/100
-            gameMatrix[matrixY][matrixX]=1
-            not = 0 
-          }
-          if(mouseX>X+20 && mouseX<X+130 && mouseY>Y+220 && mouseY<Y+400 && money>=200 && mouseIsPressed){
-          twr = false
-            money -= 200
-            tower.push(new Tower(X+150,Y+150,2,1,40))
-            matrixX=(X+150)/100
-            matrixY=(Y+150)/100
-            gameMatrix[matrixY][matrixX]=1
-            not = 0 
-          }
-          if(mouseX>X+220 && mouseX<X+400 && mouseY>Y+220 && mouseY<Y+400 && money>=180 && mouseIsPressed){
-          twr = false
-            money -= 180
-            tower.push(new Tower(X+150,Y+150,3,1,40))
-            matrixX=(X+150)/100
-            matrixY=(Y+150)/100
-            gameMatrix[matrixY][matrixX]=1
-            not = 0 
+          if(mouseX>X+20 && mouseX<X+130 && mouseY>Y+20 && mouseY<Y+130){
+            fill(0,0,0,60)
+            rect(X+25,Y+30,110,110,30,30,30,30)
+            if(mouseIsPressed){
+              twr = false
+              money -= 100
+              tower.push(new Tower(X+150,Y+150,0,1,40))
+              matrixX=(X+150)/100
+              matrixY=(Y+150)/100
+              gameMatrix[matrixY][matrixX]=1
+              not = 0
             }
+          }
+          if(mouseX>X+250 && mouseX<X+400 && mouseY>Y+20 && mouseY<Y+130 && money>=150){
+            fill(0,0,0,60)
+            rect(X+260,Y+30,110,110,30,30,30,30)
+            if(mouseIsPressed){
+              twr = false
+              money -= 150
+              tower.push(new Tower(X+150,Y+150,1,1,90))
+              matrixX=(X+150)/100
+              matrixY=(Y+150)/100
+              gameMatrix[matrixY][matrixX]=1
+              not = 0 
+            }
+          }
+          if(mouseX>X+20 && mouseX<X+130 && mouseY>Y+250 && mouseY<Y+400 && money>=200){
+            fill(0,0,0,60)
+            rect(X+25,Y+245,110,110,30,30,30,30)
+            if(mouseIsPressed){
+              twr = false
+              money -= 200
+              tower.push(new Tower(X+150,Y+150,2,1,40))
+              matrixX=(X+150)/100
+              matrixY=(Y+150)/100
+              gameMatrix[matrixY][matrixX]=1
+              not = 0 
+            }
+          }
+          if(mouseX>X+250 && mouseX<X+400 && mouseY>Y+250 && mouseY<Y+400 && money>=180){
+            fill(0,0,0,60)
+            rect(X+260,Y+245,110,110,30,30,30,30)
+            if(mouseIsPressed){
+              twr = false
+              money -= 180
+              tower.push(new Tower(X+150,Y+150,3,1,40))
+              matrixX=(X+150)/100
+              matrixY=(Y+150)/100
+              gameMatrix[matrixY][matrixX]=1
+              not = 0 
+            }
+          }
       }
 
 if(upgrade == true && win!=true && lose != true && gamepause != true ){
   image(mupgrade,X2,Y2,400,400)
+  fill(229, 160, 33);
+  textStyle(BOLD); 
+  textSize(24);
+  text("$"+stoimost, X2+180,Y2+142);
+  text("$"+prodaja, X2+180,Y2+385);
   if(keyIsPressed){
     if( keyCode == 27){
           upgrade = false
@@ -579,17 +619,23 @@ if(upgrade == true && win!=true && lose != true && gamepause != true ){
   }
     matrixX=(X2+150)/100
     matrixY=(Y2+150)/100
-        if(mouseIsPressed && mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+20 && mouseY<Y2+130 && gameMatrix[matrixY][matrixX] !=3 && money >= stoimost){
-          money -= stoimost
-          gameMatrix[matrixY][matrixX] +=1
-          upgrade = false
-          
+        if(mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+20 && mouseY<Y2+130 && gameMatrix[matrixY][matrixX] !=3 && money >= stoimost){
+          fill(0,0,0,60)
+          rect(X+147,Y+32,110,90,30,30,30,30)
+          if(mouseIsPressed){
+             money -= stoimost
+            gameMatrix[matrixY][matrixX] +=1
+            upgrade = false
+          }
         }
-        if(mouseIsPressed && mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+220 && mouseY<Y2+400 && gameMatrix[matrixY][matrixX] != 9){
-          money += prodaja
-          gameMatrix[matrixY][matrixX] = 0
-          upgrade = false
-
+        if(mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+280 && mouseY<Y2+400 && gameMatrix[matrixY][matrixX] != 9){
+          fill(0,0,0,60)
+          rect(X+147,Y+277,110,90,30,30,30,30)
+          if(mouseIsPressed){
+            money += prodaja
+            gameMatrix[matrixY][matrixX] = 0
+            upgrade = false
+          }
         } 
   not = 0
     }
@@ -867,6 +913,37 @@ if (this.iy >= this.y+30) {
     }
   }
 }
+
+const MORTAR_H = 150   // высота вершины дуги над уровнем цели, px
+const MORTAR_G = 1     // «гравитация»: на сколько растёт скорость падения за кадр
+const MORTAR_R = 100   // радиус взрыва, px
+
+// Где будет центр врага через t кадров: идём по его маршруту.
+// До ближайшего поворота — с его текущей скоростью, после — с обычной (en.s):
+// на повороте игра пересчитывает скорость врага.
+function predictEnemy(en, t){
+  let px = en.xe
+  let py = en.ye
+  let v = dist(0, 0, en.speedx, en.speedy)
+  let i = en.curD + 1
+  while(t > 0 && v > 0 && i < masDestination.length){
+    let d = dist(px, py, masDestination[i][0], masDestination[i][1])
+    if(d >= v*t){
+      px += (masDestination[i][0] - px) * v*t / d
+      py += (masDestination[i][1] - py) * v*t / d
+      t = 0
+    }
+    else{
+      px = masDestination[i][0]
+      py = masDestination[i][1]
+      t -= d / v
+      i++
+      v = en.s
+    }
+  }
+  return [px + 30, py + 30]
+}
+
 class Tpula{
  constructor(x,y,uron,target,type,lvl){
    this.x = x
@@ -881,33 +958,56 @@ class Tpula{
    // или становился невидимым
    this.target = target
    this.lvl = lvl
-   this.sy = -30
+   if(type == 1){
+     // Траектория ядра считается один раз, при выстреле.
+     // Время полёта T = подъём до вершины + падение с вершины до цели; от T зависит,
+     // куда успеет дойти враг, поэтому точку падения уточняем несколько раз.
+     let aim, vy
+     this.T = 0
+     for(let k=0; k<3; k++){
+       aim = predictEnemy(target, this.T)
+       let apexY = min(aim[1], y) - MORTAR_H                 // вершина дуги
+       vy = sqrt(2*MORTAR_G*(y - apexY))                      // начальная скорость вверх
+       this.T = vy/MORTAR_G + sqrt(2*(aim[1] - apexY)/MORTAR_G)
+     }
+     this.x0 = x
+     this.y0 = y
+     this.speedx = (aim[0] - x)/this.T
+     this.vy0 = -vy
+     this.t = 0              // кадров с момента выстрела
+     this.landed = false     // ядро упало (в этом кадре — взрыв)
+   }
 }
 show(){
   if(lvltrue == true){
+    if(this.type == 1){
+      // позиция на дуге считается по времени полёта, без накопления ошибки
+      if(gamepause != true){
+        this.t++
+      }
+      let t = min(this.t, this.T)
+      this.x = this.x0 + this.speedx*t
+      this.y = this.y0 + this.vy0*t + MORTAR_G*t*t/2
+      this.speedy = this.vy0 + MORTAR_G*t
+      if(this.t >= this.T){
+        this.landed = true
+        this.used = 1
+      }
+      return   // ядро рисуется в drawShell(), после башен
+    }
     if(gamepause != true){
       this.x+=this.speedx
       this.y+=this.speedy
     }
-    // цель жива: снаряд летит за ней; цель погибла: летит дальше по прямой (ядро падает)
+    // цель жива: снаряд летит за ней; цель погибла: летит дальше по прямой
     let alive = this.target.hp > 0 && enemy.includes(this.target)
-    if(alive && this.type != 1){
+    if(alive){
        this.speedx = ((this.target.xe+30)-this.x)*20/(sqrt(pow(this.target.xe+30-this.x, 2) + pow(this.target.ye+30-this.y, 2)))
        this.speedy = ((this.target.ye+30)-this.y)*20/(sqrt(pow(this.target.xe+30-this.x, 2) + pow(this.target.ye+30-this.y, 2)))
   }
-  if(alive && this.type == 1){
-    this.speedx = ((this.target.xe+30)-this.x)*20/(sqrt(pow(this.target.xe+30-this.x, 2) + pow(this.target.ye+30-this.y, 2)))
-  }
-  if(this.type == 1){
-    this.speedy = this.sy
-  }
   // снаряд, цель которого погибла до вылета, просто исчезает
-  if(!alive && this.type != 1 && this.speedx == 0 && this.speedy == 0){
+  if(!alive && this.speedx == 0 && this.speedy == 0){
     this.used = 1
-  }
-  // FIX: во время паузы ядро мортиры больше не набирает скорость падения
-  if(gamepause != true){
-      this.sy += 1
   }
 
     if(this.type == 0){
@@ -919,9 +1019,6 @@ show(){
       rotate(-a)
       translate(-this.x,-this.y);
     }
-    if(this.type == 1){
-      image(cobble,this.x,this.y,60,60)
-    }
     if(this.type == 2){
       image(fireball,this.x,this.y,30,30)
     }
@@ -930,11 +1027,11 @@ show(){
     }
   }
   }
+  // ядро мортиры: рисуется после башен (поверх площадки мортиры), центром в своей точке
+  drawShell(){
+    if(lvltrue == true && this.type == 1){
+      image(cobble,this.x-30,this.y-30,60,60)
+    }
+  }
 }
-
-//893
-//1277
-//
-
-
-
+//6 + 160 + 218 + 1036 = 1420
