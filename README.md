@@ -12,6 +12,8 @@ If GitHub Pages is enabled for this repository (**Settings → Pages → Deploy 
 | <img src="games/FlappyBird/cover.jpg" width="360" alt="Flappy Bird"> | **Flappy Bird**<br>Fly between the pipes. Every 5 points the game speeds up and the gap gets narrower; day turns into night.<br><br>Space, ↑ or mouse button: fly up. Esc: pause, restart after game over. |
 | <img src="games/GD/cover.jpg" width="360" alt="GD"> | **GD**<br>A Geometry Dash–style runner: the cube moves on its own, jump over spikes and blocks. Portals turn the cube into a UFO.<br><br>Space, ↑ or mouse button: jump (as a UFO: rise). Esc: pause, restart after game over. |
 | <img src="games/OS_simulator/cover.jpg" width="360" alt="OS simulator"> | **OS simulator**<br>Fight off endless waves of "Windows developers": shoot, collect coins and upgrade your damage.<br><br>WASD: move. Click: shoot. Esc: start, pause, restart after game over. C: switch to mouse control (hold Space and move the mouse). |
+| <img src="games/SwordHit/cover.jpg" width="360" alt="SwordHit"> | **SwordHit**<br> |
+
 
 ## Running the games
 
