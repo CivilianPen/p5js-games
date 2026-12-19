@@ -5,4 +5,5 @@ window.GAME_FOLDERS = [
   "FlappyBird",
   "GD",
   "OS_simulator",
+  "SwordHit",
 ];
