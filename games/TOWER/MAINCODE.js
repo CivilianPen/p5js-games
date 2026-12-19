@@ -621,9 +621,9 @@ if(upgrade == true && win!=true && lose != true && gamepause != true ){
     matrixY=(Y2+150)/100
         if(mouseX>X2+150 && mouseX<X2+350 && mouseY>Y2+20 && mouseY<Y2+130 && gameMatrix[matrixY][matrixX] !=3 && money >= stoimost){
           fill(0,0,0,60)
-          rect(X+147,Y+32,110,90,30,30,30,30)
+          rect(X2+147,Y2+32,110,90,30,30,30,30)
           if(mouseIsPressed){
-             money -= stoimost
+            money -= stoimost
             gameMatrix[matrixY][matrixX] +=1
             upgrade = false
           }
