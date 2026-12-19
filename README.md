@@ -8,11 +8,11 @@ If GitHub Pages is enabled for this repository (**Settings → Pages → Deploy 
 
 | | |
 |---|---|
-| <img src="games/TOWER/cover.jpg" width="360px" alt="TOWER"> | **TOWER**<br>Tower defense |
-| <img src="games/FlappyBird/cover.jpg" width="360px" alt="Flappy Bird"> | **Flappy Bird**<br> |
-| <img src="games/GD/cover.jpg" width="360px" alt="GD"> | **GD**<br>A Geometry Dash–style runner |
-| <img src="games/OS_simulator/cover.jpg" width="360px" alt="OS simulator"> | **OS simulator**<br> Fight off endless waves |
-| <img src="games/SwordHit/cover.jpg" width="360px" alt="SwordHit"> | **SwordHit**<br> like a KnifeHit|
+| <img src="games/TOWER/cover.jpg" width="260" alt="TOWER"> | **TOWER**<br>Tower defense |
+| <img src="games/FlappyBird/cover.jpg" width="260" alt="Flappy Bird"> | **Flappy Bird**<br> |
+| <img src="games/GD/cover.jpg" width="260" alt="GD"> | **GD**<br>A Geometry Dash–style runner |
+| <img src="games/OS_simulator/cover.jpg" width="260" alt="OS simulator"> | **OS simulator**<br> Fight off endless waves |
+| <img src="games/SwordHit/cover.jpg" width="260" alt="SwordHit"> | **SwordHit**<br> like a KnifeHit|
 
 
 ## Running the games
