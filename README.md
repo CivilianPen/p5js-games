@@ -2,7 +2,7 @@
 
 My games made with [p5.js](https://p5js.org), bundled with all assets and libraries and a small launcher menu. No p5.js web editor and no internet connection needed: download the repository and open `index.html`.
 
-If GitHub Pages is enabled for this repository (**Settings → Pages → Deploy from a branch**, root folder), the games can also be played in the browser at `https://<owner>.github.io/p5js-games/`.
+If GitHub Pages is enabled for this repository (**Settings → Pages → Deploy from a branch**, root folder), the games can also be played in the browser at `https://CivilianPen.github.io/p5js-games/`.
 
 ## Games
 
