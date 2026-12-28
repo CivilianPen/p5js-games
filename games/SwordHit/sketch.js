@@ -36,6 +36,7 @@ let pause = false;
 let stop = false;
 let win = false;
 let lose = false;
+let lvlmap = false;
 
 function preload() {
   Log1 = loadImage("Log-1.png");
@@ -57,9 +58,31 @@ function Start_Menu(){
   fill(0, 0, 0);
   textAlign(CENTER, CENTER);
   text('START', x_center, btn_start_posy[0]+height*0.055);
-  text('COSMETICS', x_center, btn_start_posy[1]+height*0.055);
-  text('LEVELS', x_center, btn_start_posy[2]+height*0.055);
+  text('LEVELS', x_center, btn_start_posy[1]+height*0.055);
+  text('COSMETICS', x_center, btn_start_posy[2]+height*0.055);
   pop();
+}
+
+function LvlMap(){
+  background(14, 14, 38);
+
+  let delta = 0.05 * width;
+  let offset = 2*delta;
+  let size = height*0.06;
+
+  rect(0.3*width, 0.05*height, 0.4*width, 0.1*height, size, size);
+  push();
+  textSize(size);
+  textStyle(BOLD);
+  fill(0, 0, 0);
+  textAlign(CENTER, CENTER);
+  text('BACK', x_center, 0.05*height+height*0.055);
+  pop();
+
+  for (let i = 0; i < 3; i++){
+    fill(255);
+    rect(offset, i*(delta+offset)+3*offset, width-2*offset, 0.05*height);
+  }
 }
 
 function Start(lvl){
@@ -170,7 +193,7 @@ function setup() {
 
 function draw() {
   background(14, 14, 38);
-  if (start == false){
+  if (start == false && lvlmap == false){
     Start_Menu();
   }
   if (start == true){
@@ -183,7 +206,7 @@ function draw() {
     //circle(x_center, y_center, R_hitbox * 2);
     //circle(x_center, y_center, R_log * 2);
     if (plugged_knifes == knife_amount && !KnifeCollision()){
-      Victory();
+      win = true;
       stop = true;
       if (level_completed == false){
         if (levels[current_lvl + 1]) {
@@ -205,13 +228,16 @@ function draw() {
 
     if (KnifeCollision()) {
       stop = true;
-      GameOver();
-      return;
+      lose = true;
     }
 
-    if (pause == true){
-      Pause();
-    }
+    if (win == true) Victory();
+    if (lose == true) GameOver();
+    if (pause == true) Pause();
+
+  }
+  if (lvlmap == true){
+      LvlMap();
   }
   if (current_lvl > best_lvl){
     best_lvl = current_lvl;
@@ -219,7 +245,20 @@ function draw() {
 }
 
 function mouseClicked(){
-  if (pause == false && start == true && level_completed == false) {
+  if (lvlmap == true){
+    let a = 0.3*width
+    let b = 0.05*height
+    let s1 = 0.4*width
+    let s2 = 0.1*height
+    if (mouseX > (a) && mouseX < (a+s1)){
+      if (mouseY > (b) && mouseY < (b+s2)){
+        lvlmap = false;
+        stop = false;
+      }
+    }
+    return;
+  }
+  if (pause == false && start == true && level_completed == false && lvlmap == false) {
     for(let i = 0; i < knifes.length; i++){
       if (knifes[i].ready == 1 && mouseY>0.1*height){
         knifes[i].throw();
@@ -229,7 +268,9 @@ function mouseClicked(){
     }
   }
   if(start == true && stop == true && pause == false){
-    Start(current_lvl)
+    Start(current_lvl);
+    lose = false; 
+    win = false;
   }
   if (start == false){
     if (mouseX > (btn_start_posx) && mouseX < (btn_start_posx+btn_start_size_x)){
@@ -239,12 +280,12 @@ function mouseClicked(){
     }
     if (mouseX > (btn_start_posx) && mouseX < (btn_start_posx+btn_start_size_x)){
       if (mouseY > (btn_start_posy[1]) && mouseY < (btn_start_posy[1]+btn_start_size_y)){
-        //COSMETICS
+        lvlmap = true;
       }
     }
     if (mouseX > (btn_start_posx) && mouseX < (btn_start_posx+btn_start_size_x)){
       if (mouseY > (btn_start_posy[2]) && mouseY < (btn_start_posy[2]+btn_start_size_y)){
-        //LEVELS MENU
+        //COSMETICS
       }
     }
   }
@@ -266,8 +307,8 @@ function mouseClicked(){
       if (mouseX > (btn_pause_menu_posx) && mouseX < (btn_pause_menu_posx+btn_pause_menu_size_x)){
         if (mouseY > (btn_pause_menu_posy[1]) && mouseY < (btn_pause_menu_posy[1]+btn_pause_menu_size_y)){
             pause = false;
-            stop = false;
-            //LEVELS MENU
+            stop = true;
+            lvlmap = true;
         }
       }
       if (mouseX > (btn_pause_menu_posx) && mouseX < (btn_pause_menu_posx+btn_pause_menu_size_x)){
@@ -319,8 +360,8 @@ class Knife{
     image(sword_diamond, this.x, this.y, this.size, this.size);
   }
   throw(){
-    this.v = 50;
-    this.a = 0.2;
+    this.v = height/12;
+    this.a = height/3000;
     this.fly = true;
   }
   update() {
@@ -334,7 +375,7 @@ class Knife{
       if (this.y <= edge) {
         this.fly = false;
         this.plugged = true;
-        this.r = this.y - y_center;
+        this.r = R_hitbox + this.size / 2;
         this.angle2 = 0;
         plugged_knifes += 1;
       }
@@ -342,10 +383,6 @@ class Knife{
   }
   rotation() {
     const rEnd = R_hitbox + this.size / 2;
-    if (this.r > rEnd) {
-      this.r = max(this.r - this.v, rEnd);
-      this.v = max(this.v - this.a, 4);
-    }
 
     push();
     translate(x_center, y_center);
@@ -360,27 +397,29 @@ class Knife{
 }
 
 function Victory(){
+  let size = height*0.06
   push();
-  textSize(60);
+  textSize(size);
   textStyle(BOLD);
   fill(83, 194, 96);
   textAlign(CENTER, CENTER);
   text('VICTORY \n',x_center, height/2);
-  textSize(30);
+  textSize(size/2);
   textStyle(NORMAL);
   fill(255);
-  text('continue',x_center, height/2 + 30)
+  text('continue',x_center, height/2 + size/2)
   pop();
 }
 
 function GameOver(){
+  let size = height*0.06
   push();
-  textSize(60);
+  textSize(size);
   textStyle(BOLD);
   fill(255, 41, 0);
   textAlign(CENTER, CENTER);
   text('GAME OVER \n',x_center, height/2);
-  textSize(30);
+  textSize(size/2);
   textStyle(NORMAL);
   fill(255);
   text('restart',x_center, height/2 + 30)
