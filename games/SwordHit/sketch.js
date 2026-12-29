@@ -1,5 +1,5 @@
 let angle = 0;
-let x_center,  y_center
+let x_center,  y_center;
 let R_hitbox;
 let R_log; 
 let knifes = [];
@@ -7,14 +7,34 @@ let current_lvl = 1;
 let best_lvl = 1;
 let levels =  {
   1: {
-      KNIFE_AMOUNT: 6,
+      KNIFE_AMOUNT: 4,
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 1,
+      COMPLETE: false,
     },
   2: {
       KNIFE_AMOUNT: 10,
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 2,
+      COMPLETE: false,
+    },
+  3: {
+      KNIFE_AMOUNT: 7,
+      LOG_STYLE: 0,
+      LOG_DIFFICULTY: 3,
+      COMPLETE: false,
+    },
+  4: {
+      KNIFE_AMOUNT: 10,
+      LOG_STYLE: 0,
+      LOG_DIFFICULTY: 4,
+      COMPLETE: false,
+    },
+  5: {
+      KNIFE_AMOUNT: 9,
+      LOG_STYLE: 0,
+      LOG_DIFFICULTY: 5,
+      COMPLETE: false,
     },
 }
 let difficulties = {
@@ -26,17 +46,19 @@ let difficulties = {
   6: 4,
 }
 let plugged_knifes = 0;
-let waiting = false;
+let btn_start_posx, btn_start_posy, btn_start_size_x, btn_start_size_y;
+let btn_pause_posx, btn_pause_posy, btn_pause_size_x, btn_pause_size_y;
+let btn_pause_menu_posx, btn_pause_menu_posy, btn_pause_menu_size_x, btn_pause_menu_size_y;
+let btn_lvl_menu_hitbox = [];
 let start = false;
-let btn_start_posx, btn_start_posy, btn_start_size_x, btn_start_size_y
-let btn_pause_posx, btn_pause_posy, btn_pause_size_x, btn_pause_size_y
-let btn_pause_menu_posx, btn_pause_menu_posy, btn_pause_menu_size_x, btn_pause_menu_size_y
 let level_completed = false;
 let pause = false;
 let stop = false;
 let win = false;
 let lose = false;
 let lvlmap = false;
+let all_done = false;
+//let game_state = 'menu' // menu, start, lvlmap, pause, win, lose
 
 function preload() {
   Log1 = loadImage("Log-1.png");
@@ -48,6 +70,7 @@ function Start_Menu(){
   let size = height*0.06
   image(menu_bg, x_center, height/2, width, height)
   
+  fill(255);
   rect(btn_start_posx, btn_start_posy[0], btn_start_size_x, btn_start_size_y, size, size)
   rect(btn_start_posx, btn_start_posy[1], btn_start_size_x, btn_start_size_y, size, size)
   rect(btn_start_posx, btn_start_posy[2], btn_start_size_x, btn_start_size_y, size, size)
@@ -66,34 +89,65 @@ function Start_Menu(){
 function LvlMap(){
   background(14, 14, 38);
 
-  let delta = 0.05 * width;
-  let offset = 2*delta;
-  let size = height*0.06;
+  let Rsize = height*0.06;
 
-  rect(0.3*width, 0.05*height, 0.4*width, 0.1*height, size, size);
+  let delta = 0.03 * width;
+  let offset = 2*delta;
+  let size = 0.225*width;
+
+  fill(255);
+  rect(0.3*width, 0.03*height, 0.4*width, 0.1*height, Rsize, Rsize);
   push();
-  textSize(size);
+  textSize(Rsize);
   textStyle(BOLD);
   fill(0, 0, 0);
   textAlign(CENTER, CENTER);
-  text('BACK', x_center, 0.05*height+height*0.055);
+  text('BACK', x_center, 0.03*height+height*0.055);
   pop();
+  
+  let count = 0;
+  for (let i = 0; i < 4; i++){
+    for (let j = 0; j < 3; j++){
+      count += 1
+      let completed;
+      if (levels[count]) completed = levels[count].COMPLETE;
+      else completed = false;
+      
+      if (completed) fill(0,255,0);
+      else if (isUnlocked(count)) fill(255);
+      else fill(90);
 
-  for (let i = 0; i < 3; i++){
-    fill(255);
-    rect(offset, i*(delta+offset)+3*offset, width-2*offset, 0.05*height);
+      rect(1.7*offset + j*(size+offset), 4.2*offset + i*(size+offset), size, size, Rsize/2, Rsize/2);
+      push();
+      textSize(Rsize);
+      textStyle(BOLD);
+      fill(0, 0, 0);
+      textAlign(CENTER, CENTER);
+      text(count, 1.7*offset + j*(size+offset) + size/2, 4.2*offset + i*(size+offset) + size/2);
+      pop();
+      let a = 1.7*offset + j*(size+offset);
+      let b = 4.2*offset + i*(size+offset);
+      if (btn_lvl_menu_hitbox.length < count){
+        btn_lvl_menu_hitbox.push([a,b,size])
+      }
+    }
   }
 }
 
 function Start(lvl){
+  current_lvl = lvl
+
   start = true;
   pause = false;
   stop = false;
-
-  plugged_knifes = 0;
-  knifes = [];
+  lose = false;
+  win = false;
+  lvlmap = false;
+  all_done = false;
   level_completed = false;
   angle = 0;
+  plugged_knifes = 0;
+  knifes = [];
 
   log_D = levels[lvl].LOG_DIFFICULTY;
   log_S = levels[lvl].LOG_STYLE;
@@ -107,55 +161,6 @@ function Start(lvl){
   }
 
   R_hitbox = R_log - knifes[0].size / 2 + 5;
-}
-
-function KnifeAmountIndicator() {
-  let delta = 0.05 * width;
-  let offset = 1*delta;
-  for (let i = 0; i < knife_amount; i++) {
-    fill(255);
-    circle(offset + delta * (knife_amount - i), height * 0.05, width * 0.05);
-  }
-  for (let i = 0; i < plugged_knifes; i++) {
-    fill(100);
-    circle(offset + delta * (knife_amount - i), height * 0.05, width * 0.05);
-  }
-}
-
-function KnifeCollision() {
-  if (plugged_knifes < 2) return false;
-
-  let collision_distance = width * 0.08;
-
-  for (let i = 0; i < knifes.length; i++) {
-    let a = knifes[i];
-
-    if (!a.plugged) continue;
-
-    let angleA = radians(a.angle2);
-
-    let ax = x_center - Math.sin(angleA) * a.r;
-    let ay = y_center + Math.cos(angleA) * a.r;
-
-    for (let j = i + 1; j < knifes.length; j++) {
-      let b = knifes[j];
-
-      if (!b.plugged) continue;
-
-      let angleB = radians(b.angle2);
-
-      let bx = x_center - Math.sin(angleB) * b.r;
-      let by = y_center + Math.cos(angleB) * b.r;
-
-      let d = dist(ax, ay, bx, by);
-
-      if (d < collision_distance) {
-        return true;
-      }
-    }
-  }
-
-  return false;
 }
 
 function setup() {
@@ -182,13 +187,6 @@ function setup() {
   btn_pause_menu_posx = x_center-0.5*btn_start_size_x
   btn_pause_menu_posy = [height/3 , height/3  + width*0.2, height/3 + width*0.4]
 
-  angle = 0;
-  knifes = [];
-  plugged_knifes = 0;
-  waiting = false;
-  start = false;
-  level_completed = false;
-  pause = false;
 }
 
 function draw() {
@@ -211,6 +209,11 @@ function draw() {
       if (level_completed == false){
         if (levels[current_lvl + 1]) {
           current_lvl++;
+          best_lvl = max(best_lvl, current_lvl);
+          levels[current_lvl-1].COMPLETE = true;
+        } else {
+          all_done = true;
+          levels[current_lvl].COMPLETE = true;
         }
         level_completed = true;
       }
@@ -239,21 +242,17 @@ function draw() {
   if (lvlmap == true){
       LvlMap();
   }
-  if (current_lvl > best_lvl){
-    best_lvl = current_lvl;
-  }
 }
 
-function mouseClicked(){
+function mousePressed(){
   if (lvlmap == true){
-    let a = 0.3*width
-    let b = 0.05*height
-    let s1 = 0.4*width
-    let s2 = 0.1*height
-    if (mouseX > (a) && mouseX < (a+s1)){
-      if (mouseY > (b) && mouseY < (b+s2)){
+    if (MouseInside(0.3*width, 0.03*height, 0.4*width, 0.1*height)){
         lvlmap = false;
         stop = false;
+    }
+    for (let i = 0; i < btn_lvl_menu_hitbox.length; i++){
+      if (isUnlocked(i + 1) && MouseInside(btn_lvl_menu_hitbox[i][0], btn_lvl_menu_hitbox[i][1], btn_lvl_menu_hitbox[i][2], btn_lvl_menu_hitbox[i][2])){
+        Start(i + 1)
       }
     }
     return;
@@ -267,57 +266,43 @@ function mouseClicked(){
       }
     }
   }
-  if(start == true && stop == true && pause == false){
-    Start(current_lvl);
-    lose = false; 
-    win = false;
+  if(start == true && stop == true && pause == false && (win == true || lose == true)){
+    if (MouseInside(0.245*width, 0.497*height, 0.5*width, 0.08*height)){
+      if (all_done) { start = false; lvlmap = true; }
+      else Start(current_lvl);
+    }
   }
   if (start == false){
-    if (mouseX > (btn_start_posx) && mouseX < (btn_start_posx+btn_start_size_x)){
-      if (mouseY > (btn_start_posy[0]) && mouseY < (btn_start_posy[0]+btn_start_size_y)){
-        Start(current_lvl);
-      }
+    if (MouseInside(btn_start_posx, btn_start_posy[0], btn_start_size_x, btn_start_size_y)){
+      Start(best_lvl);
     }
-    if (mouseX > (btn_start_posx) && mouseX < (btn_start_posx+btn_start_size_x)){
-      if (mouseY > (btn_start_posy[1]) && mouseY < (btn_start_posy[1]+btn_start_size_y)){
-        lvlmap = true;
-      }
+    if (MouseInside(btn_start_posx, btn_start_posy[1], btn_start_size_x, btn_start_size_y)){
+      lvlmap = true;
     }
-    if (mouseX > (btn_start_posx) && mouseX < (btn_start_posx+btn_start_size_x)){
-      if (mouseY > (btn_start_posy[2]) && mouseY < (btn_start_posy[2]+btn_start_size_y)){
-        //COSMETICS
-      }
+    if (MouseInside(btn_start_posx, btn_start_posy[2], btn_start_size_x, btn_start_size_y)){
+      //COSMETICS
     }
   }
   else{
     let offset = 0.03*width
-    if (mouseX > (btn_pause_posx-offset) && mouseX < (btn_pause_posx+btn_pause_size_x+offset)){
-      if (mouseY > (btn_pause_posy-offset) && mouseY < (btn_pause_posy+btn_pause_size_y+offset)){
-          pause = true;
-          stop = true;
-      }
+    if (MouseInside(btn_pause_posx-offset, btn_pause_posy-offset, btn_pause_size_x+2*offset, btn_pause_size_y+2*offset) && win == false && lose == false && stop == false){
+      pause = true;
+      stop = true;
     }
     if (pause == true){
-      if (mouseX > (btn_pause_menu_posx) && mouseX < (btn_pause_menu_posx+btn_pause_menu_size_x)){
-        if (mouseY > (btn_pause_menu_posy[0]) && mouseY < (btn_pause_menu_posy[0]+btn_pause_menu_size_y)){
-            pause = false;
-            stop = false;
-        }
+      if (MouseInside(btn_pause_menu_posx, btn_pause_menu_posy[0], btn_pause_menu_size_x, btn_pause_menu_size_y)){
+        pause = false;
+        stop = false;
       }
-      if (mouseX > (btn_pause_menu_posx) && mouseX < (btn_pause_menu_posx+btn_pause_menu_size_x)){
-        if (mouseY > (btn_pause_menu_posy[1]) && mouseY < (btn_pause_menu_posy[1]+btn_pause_menu_size_y)){
-            pause = false;
-            stop = true;
-            lvlmap = true;
-        }
+      if (MouseInside(btn_pause_menu_posx, btn_pause_menu_posy[1], btn_pause_menu_size_x, btn_pause_menu_size_y)){
+        pause = false;
+        stop = true;
+        lvlmap = true;
       }
-      if (mouseX > (btn_pause_menu_posx) && mouseX < (btn_pause_menu_posx+btn_pause_menu_size_x)){
-        if (mouseY > (btn_pause_menu_posy[2]) && mouseY < (btn_pause_menu_posy[2]+btn_pause_menu_size_y)){
-            pause = false;
-            stop = false;
-            Start_Menu();
-            start = false;
-        }
+      if (MouseInside(btn_pause_menu_posx, btn_pause_menu_posy[2], btn_pause_menu_size_x, btn_pause_menu_size_y)){
+        pause = false;
+        stop = false;
+        start = false;
       }
     }
   }
@@ -382,8 +367,6 @@ class Knife{
     }
   }
   rotation() {
-    const rEnd = R_hitbox + this.size / 2;
-
     push();
     translate(x_center, y_center);
     rotate(this.angle2);
@@ -397,7 +380,8 @@ class Knife{
 }
 
 function Victory(){
-  let size = height*0.06
+  let size = height*0.08
+  rect(0.245*width, 0.497*height, 0.5*width, 0.08*height, size, size)
   push();
   textSize(size);
   textStyle(BOLD);
@@ -405,14 +389,14 @@ function Victory(){
   textAlign(CENTER, CENTER);
   text('VICTORY \n',x_center, height/2);
   textSize(size/2);
-  textStyle(NORMAL);
-  fill(255);
-  text('continue',x_center, height/2 + size/2)
+  fill(0);
+  text('CONTINUE',x_center, height/2 + size/2)
   pop();
 }
 
 function GameOver(){
-  let size = height*0.06
+  let size = height*0.08
+  rect(0.245*width, 0.497*height, 0.5*width, 0.08*height, size, size)
   push();
   textSize(size);
   textStyle(BOLD);
@@ -420,15 +404,15 @@ function GameOver(){
   textAlign(CENTER, CENTER);
   text('GAME OVER \n',x_center, height/2);
   textSize(size/2);
-  textStyle(NORMAL);
-  fill(255);
-  text('restart',x_center, height/2 + 30)
+  fill(0);
+  text('RESTART',x_center, height/2 + size/2)
   pop();
 }
 
 function Pause(){
   let size = height*0.06
   
+  push();
   noStroke()
   fill(70,70,70,95)
   rect(0.1*width, 0.27*height, 0.8*width, 0.52*height, size)
@@ -437,7 +421,6 @@ function Pause(){
   rect(btn_pause_menu_posx, btn_pause_menu_posy[1], btn_pause_menu_size_x, btn_pause_menu_size_y, size, size)
   rect(btn_pause_menu_posx, btn_pause_menu_posy[2], btn_pause_menu_size_x, btn_pause_menu_size_y, size, size)
   
-  push();
   textSize(size);
   textStyle(BOLD);
   fill(0, 0, 0);
@@ -447,4 +430,61 @@ function Pause(){
   text('EXIT', x_center, btn_pause_menu_posy[2]+height*0.055);
   pop();
 
+}
+
+function KnifeAmountIndicator() {
+  let delta = 0.05 * width;
+  let offset = 1*delta;
+  for (let i = 0; i < knife_amount; i++) {
+    fill(255);
+    circle(offset + delta * (knife_amount - i), height * 0.05, width * 0.05);
+  }
+  for (let i = 0; i < plugged_knifes; i++) {
+    fill(100);
+    circle(offset + delta * (knife_amount - i), height * 0.05, width * 0.05);
+  }
+}
+
+function KnifeCollision() {
+  if (plugged_knifes < 2) return false;
+
+  let collision_distance = width * 0.08;
+
+  for (let i = 0; i < knifes.length; i++) {
+    let a = knifes[i];
+
+    if (!a.plugged) continue;
+
+    let angleA = radians(a.angle2);
+
+    let ax = x_center - Math.sin(angleA) * a.r;
+    let ay = y_center + Math.cos(angleA) * a.r;
+
+    for (let j = i + 1; j < knifes.length; j++) {
+      let b = knifes[j];
+
+      if (!b.plugged) continue;
+
+      let angleB = radians(b.angle2);
+
+      let bx = x_center - Math.sin(angleB) * b.r;
+      let by = y_center + Math.cos(angleB) * b.r;
+
+      let d = dist(ax, ay, bx, by);
+
+      if (d < collision_distance) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
+function MouseInside(x, y, s1, s2){
+  return (mouseX > x && mouseX < x + s1 && mouseY > y && mouseY < y + s2);
+}
+
+function isUnlocked(n){
+  return levels[n] !== undefined && n <= best_lvl;
 }
