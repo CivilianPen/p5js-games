@@ -23,10 +23,10 @@ registerGame({
   // Сохранение прогресса между запусками. store вызывается каждый кадр и возвращает,
   // что сохранить (prev — то, что сохранено сейчас); load возвращает сохранённое в игру
   // перед первым кадром; text — строка о прогрессе на карточке в меню.
-  // Переменные игры (здесь bestScore) должны быть глобальными.
+  // Переменные игры (здесь best_lvl) должны быть глобальными.
   save: {
-    store: function (prev) { return { best: Math.max(prev ? prev.best : 0, bestScore) }; },
-    load: function (data) { bestScore = data.best; },
+    store: function (prev) { return { best: Math.max(prev ? prev.best : 0, best_lvl) }; },
+    load: function (data) { best_lvl = data.best; },
     text: function (data) { return 'Рекорд: ' + data.best; }
   }
 

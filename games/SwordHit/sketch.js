@@ -5,6 +5,26 @@ let R_log;
 let knifes = [];
 let current_lvl = 1;
 let best_lvl = 1;
+let plugged_knifes = 0;
+let btn_start_posx, btn_start_posy, btn_start_size_x, btn_start_size_y;
+let btn_pause_posx, btn_pause_posy, btn_pause_size_x, btn_pause_size_y;
+let btn_pause_menu_posx, btn_pause_menu_posy, btn_pause_menu_size_x, btn_pause_menu_size_y;
+let btn_lvl_menu_hitbox = [];
+let start = false;
+let level_completed = false;
+let pause = false;
+let stop = false;
+let win = false;
+let lose = false;
+let lvlmap = false;
+let cosmetics = false;
+let all_done = false;
+let sword_styles = {}
+let current_sword_style = 150;
+let scroll_y = 0;
+let target_scroll_y = 0;
+let dragging = false;
+let drag_offset = 0;
 let levels =  {
   1: {
       KNIFE_AMOUNT: 7,
@@ -50,26 +70,18 @@ let difficulties = {
   5: 3.67,
   6: 4,
 }
-let plugged_knifes = 0;
-let btn_start_posx, btn_start_posy, btn_start_size_x, btn_start_size_y;
-let btn_pause_posx, btn_pause_posy, btn_pause_size_x, btn_pause_size_y;
-let btn_pause_menu_posx, btn_pause_menu_posy, btn_pause_menu_size_x, btn_pause_menu_size_y;
-let btn_lvl_menu_hitbox = [];
-let start = false;
-let level_completed = false;
-let pause = false;
-let stop = false;
-let win = false;
-let lose = false;
-let lvlmap = false;
-let cosmetics = false;
-let all_done = false;
-//let game_state = 'menu' // menu, start, lvlmap, pause, win, lose
 
 function preload() {
   Log1 = loadImage("Log-1.png");
-  sword_diamond = loadImage("SwordDiamond.png");
   menu_bg = loadImage("MENU_BG.png");
+
+  default_sword = loadImage("swords/sword-150.png");
+
+  for (let i = 1; i <= 191; i++) {
+    sword_styles[i] = i === 150
+      ? default_sword
+      : loadImage(`swords/sword-${i}.png`);
+  }
 }
 
 function Start(lvl){
@@ -97,16 +109,16 @@ function Start(lvl){
   R_log = RollingLog.size / 2 * 0.96;
 
   for (let i = 0; i < knife_amount; i++) {
-    knifes.push(new Knife(0, 1));
+    knifes.push(new Knife(sword_styles[current_sword_style], 1));
   }
 
-  R_hitbox = R_log - knifes[0].size / 2 + 5;
+  R_hitbox = R_log - knifes[0].sizey / 2 + 5;
 
-  for (let a of levels[lvl].STARTING_KNIFES_ANGLES){
-    let k = new Knife(0, 0);
+  for (let a of starting_pluggged_knides_angles){
+    let k = new Knife(default_sword, 0);
     k.plugged = true;
     k.angle2 = a;
-    k.r = R_hitbox + k.size / 2;
+    k.r = R_hitbox + k.sizey / 2;
     knifes.push(k);
   }
 }
@@ -196,9 +208,41 @@ function draw() {
     stop = true;
     Cosmetics();
   }
+
 }
 
 function mousePressed(){
+  if (cosmetics == true){
+    let a = width * 0.95;
+    let sizey = height / 8;
+
+    if (MouseInside(a, scroll_y, width * 0.05, sizey)) {
+      dragging = true;
+      drag_offset = mouseY - scroll_y;
+    }
+
+    let count = 0;
+    let delta = 0.03 * width;
+    let offset = 2 * delta;
+    let size = 0.225 * width;
+
+    for (let i = 0; i < 64; i++) {
+      for (let j = 0; j < 3; j++) {
+        if (count < 191) {
+          count++;
+
+          let a = 1.25 * offset + j * (size + offset);
+          let b = 4.2 * offset + i * (size + offset);
+          let y = b - (68.65 * (size + offset)) * (scroll_y / height);
+
+          if (MouseInside(a, y, size, size) && !MouseInside(0,0,width*0.95, height*0.16)) {
+            current_sword_style = count;
+            return;
+          }
+        }
+      }
+    }
+  }
   if (lvlmap == true){
     if (MouseInside(0.3*width, 0.03*height, 0.4*width, 0.1*height)){
         lvlmap = false;
@@ -242,6 +286,8 @@ function mousePressed(){
     }
     if (MouseInside(btn_start_posx, btn_start_posy[2], btn_start_size_x, btn_start_size_y)){
       cosmetics = true;
+      //scroll_y = 0;
+      //target_scroll_y = 0;
     }
   }
   else{
@@ -268,6 +314,9 @@ function mousePressed(){
     }
   }
 }
+function mouseReleased() {
+  dragging = false;
+}
 
 class RollingLogs{
   constructor(style, difficulty){
@@ -292,8 +341,9 @@ class RollingLogs{
 class Knife{
   constructor(style, ready){
     this.x = x_center;
-    this.size = round((width**2 + height**2)**(1/2)/4.5);
-    this.y = height - this.size/3;
+    this.sizey = round(height/3);
+    this.sizex = this.sizey * (112/288);
+    this.y = height - this.sizey/3;
     this.ready = ready;
     this.v = 0;
     this.a = 0;
@@ -301,9 +351,10 @@ class Knife{
     this.plugged = false;
     this.angle2 = 0;
     this.r = 0;
+    this.style = style
   }
   show(){
-    image(sword_diamond, this.x, this.y, this.size, this.size);
+    image(this.style, this.x, this.y, this.sizex, this.sizey);
   }
   throw(){
     this.v = height/12;
@@ -317,11 +368,11 @@ class Knife{
       this.y -= this.v;
       this.v = max(this.v - this.a, 4);
 
-      const edge = y_center + R_log + this.size / 2;
+      const edge = y_center + R_log + this.sizey / 2;
       if (this.y <= edge) {
         this.fly = false;
         this.plugged = true;
-        this.r = R_hitbox + this.size / 2;
+        this.r = R_hitbox + this.sizey / 2;
         this.angle2 = 0;
         plugged_knifes += 1;
       }
@@ -331,7 +382,7 @@ class Knife{
     push();
     translate(x_center, y_center);
     rotate(this.angle2);
-    image(sword_diamond, 0, this.r, this.size, this.size);
+    image(this.style, 0, this.r, this.sizex, this.sizey);
     pop();
 
     if (stop == false){
@@ -412,12 +463,65 @@ function LvlMap(){
 
 function Cosmetics(){
   background(14, 14, 38);
-
+  scroll_y = lerp(scroll_y, target_scroll_y, 0.1);
   let Rsize = height*0.06;
+  let delta = 0.03 * width;
+  let offset = 2*delta;
+  let size = 0.225*width;
 
+  fill(100,100,100,67);
+  rect(width*0.95, 0, width*0.05, height);
+
+  let a = width * 0.95;
+  let sizex = width * 0.05;
+  let sizey = height / 8;
+
+  if (dragging) {
+    scroll_y = constrain(mouseY - drag_offset, 0, height - sizey);
+    target_scroll_y = scroll_y;
+  }
+
+  fill(200);
+  rect(a, scroll_y, sizex, sizey);
+
+  let count = 0;
+  for (let i = 0; i < 64; i++){
+    for (let j = 0; j < 3; j++){
+      if(count < 191){
+        count += 1
+        let a = 1.25*offset + j*(size+offset);
+        let b = 4.2*offset + i*(size+offset);
+        fill(255);
+        rect(a, b-(68.65*(size+offset))*(scroll_y/height), size, size, Rsize/2, Rsize/2);
+        push();
+        translate(a + size/2, b - (68.65*(size+offset))*(scroll_y/height) + size/2);
+        rotate(45);
+        image(sword_styles[count], 0, 0, size*(112/288), size);
+        pop();
+        if (count == current_sword_style){
+          push();
+          fill(0,255,0,77);
+          rect(a, b-(68.65*(size+offset))*(scroll_y/height), size, size, Rsize/2, Rsize/2);
+          fill(0);
+          textSize(Rsize/2);
+          textStyle(BOLD);
+          textAlign(CENTER, CENTER);
+          text('EQUIPPED', a + size/2,  b - (68.65*(size+offset))*(scroll_y/height) + size/2);
+          pop();
+        }
+      }
+    }
+  }
+
+  push();
+  noStroke();
+  fill(14, 14, 38);
+  rect(0,0,width*0.95, height*0.16)
+  pop();
+
+  push();
   fill(255);
   rect(0.3*width, 0.03*height, 0.4*width, 0.1*height, Rsize, Rsize);
-  push();
   textSize(Rsize);
   textStyle(BOLD);
   fill(0, 0, 0);
@@ -426,6 +530,7 @@ function Cosmetics(){
   pop();
 
 }
+
 
 //////////////////
 
@@ -537,4 +642,10 @@ function MouseInside(x, y, s1, s2){
 
 function isUnlocked(n){
   return levels[n] !== undefined && n <= best_lvl;
+}
+
+function mouseWheel(event) {
+  target_scroll_y = constrain(target_scroll_y + event.delta * 0.2, 0, height - height / 8);
+
+  return false;
 }
