@@ -7,31 +7,36 @@ let current_lvl = 1;
 let best_lvl = 1;
 let levels =  {
   1: {
-      KNIFE_AMOUNT: 4,
+      KNIFE_AMOUNT: 7,
+      STARTING_KNIFES_ANGLES: [30,135,270],
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 1,
       COMPLETE: false,
     },
   2: {
       KNIFE_AMOUNT: 10,
+      STARTING_KNIFES_ANGLES: [60,180,360],
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 2,
       COMPLETE: false,
     },
   3: {
       KNIFE_AMOUNT: 7,
+      STARTING_KNIFES_ANGLES: [0, 45, 225],
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 3,
       COMPLETE: false,
     },
   4: {
       KNIFE_AMOUNT: 10,
+      STARTING_KNIFES_ANGLES: [30,135,270],
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 4,
       COMPLETE: false,
     },
   5: {
-      KNIFE_AMOUNT: 9,
+      KNIFE_AMOUNT: 7,
+      STARTING_KNIFES_ANGLES: [60,180,360],
       LOG_STYLE: 0,
       LOG_DIFFICULTY: 5,
       COMPLETE: false,
@@ -57,6 +62,7 @@ let stop = false;
 let win = false;
 let lose = false;
 let lvlmap = false;
+let cosmetics = false;
 let all_done = false;
 //let game_state = 'menu' // menu, start, lvlmap, pause, win, lose
 
@@ -64,74 +70,6 @@ function preload() {
   Log1 = loadImage("Log-1.png");
   sword_diamond = loadImage("SwordDiamond.png");
   menu_bg = loadImage("MENU_BG.png");
-}
-
-function Start_Menu(){
-  let size = height*0.06
-  image(menu_bg, x_center, height/2, width, height)
-  
-  fill(255);
-  rect(btn_start_posx, btn_start_posy[0], btn_start_size_x, btn_start_size_y, size, size)
-  rect(btn_start_posx, btn_start_posy[1], btn_start_size_x, btn_start_size_y, size, size)
-  rect(btn_start_posx, btn_start_posy[2], btn_start_size_x, btn_start_size_y, size, size)
-  
-  push();
-  textSize(size);
-  textStyle(BOLD);
-  fill(0, 0, 0);
-  textAlign(CENTER, CENTER);
-  text('START', x_center, btn_start_posy[0]+height*0.055);
-  text('LEVELS', x_center, btn_start_posy[1]+height*0.055);
-  text('COSMETICS', x_center, btn_start_posy[2]+height*0.055);
-  pop();
-}
-
-function LvlMap(){
-  background(14, 14, 38);
-
-  let Rsize = height*0.06;
-
-  let delta = 0.03 * width;
-  let offset = 2*delta;
-  let size = 0.225*width;
-
-  fill(255);
-  rect(0.3*width, 0.03*height, 0.4*width, 0.1*height, Rsize, Rsize);
-  push();
-  textSize(Rsize);
-  textStyle(BOLD);
-  fill(0, 0, 0);
-  textAlign(CENTER, CENTER);
-  text('BACK', x_center, 0.03*height+height*0.055);
-  pop();
-  
-  let count = 0;
-  for (let i = 0; i < 4; i++){
-    for (let j = 0; j < 3; j++){
-      count += 1
-      let completed;
-      if (levels[count]) completed = levels[count].COMPLETE;
-      else completed = false;
-      
-      if (completed) fill(0,255,0);
-      else if (isUnlocked(count)) fill(255);
-      else fill(90);
-
-      rect(1.7*offset + j*(size+offset), 4.2*offset + i*(size+offset), size, size, Rsize/2, Rsize/2);
-      push();
-      textSize(Rsize);
-      textStyle(BOLD);
-      fill(0, 0, 0);
-      textAlign(CENTER, CENTER);
-      text(count, 1.7*offset + j*(size+offset) + size/2, 4.2*offset + i*(size+offset) + size/2);
-      pop();
-      let a = 1.7*offset + j*(size+offset);
-      let b = 4.2*offset + i*(size+offset);
-      if (btn_lvl_menu_hitbox.length < count){
-        btn_lvl_menu_hitbox.push([a,b,size])
-      }
-    }
-  }
 }
 
 function Start(lvl){
@@ -143,6 +81,7 @@ function Start(lvl){
   lose = false;
   win = false;
   lvlmap = false;
+  cosmetics = false;
   all_done = false;
   level_completed = false;
   angle = 0;
@@ -152,6 +91,7 @@ function Start(lvl){
   log_D = levels[lvl].LOG_DIFFICULTY;
   log_S = levels[lvl].LOG_STYLE;
   knife_amount = levels[lvl].KNIFE_AMOUNT;
+  starting_pluggged_knides_angles = levels[lvl].STARTING_KNIFES_ANGLES;
 
   RollingLog = new RollingLogs(log_S, log_D);
   R_log = RollingLog.size / 2 * 0.96;
@@ -161,6 +101,14 @@ function Start(lvl){
   }
 
   R_hitbox = R_log - knifes[0].size / 2 + 5;
+
+  for (let a of levels[lvl].STARTING_KNIFES_ANGLES){
+    let k = new Knife(0, 0);
+    k.plugged = true;
+    k.angle2 = a;
+    k.r = R_hitbox + k.size / 2;
+    knifes.push(k);
+  }
 }
 
 function setup() {
@@ -191,7 +139,8 @@ function setup() {
 
 function draw() {
   background(14, 14, 38);
-  if (start == false && lvlmap == false){
+  if (start == false && lvlmap == false && cosmetics == false){
+    stop = true;
     Start_Menu();
   }
   if (start == true){
@@ -240,7 +189,12 @@ function draw() {
 
   }
   if (lvlmap == true){
-      LvlMap();
+    stop = true;
+    LvlMap();
+  }
+  if (cosmetics == true){
+    stop = true;
+    Cosmetics();
   }
 }
 
@@ -254,6 +208,13 @@ function mousePressed(){
       if (isUnlocked(i + 1) && MouseInside(btn_lvl_menu_hitbox[i][0], btn_lvl_menu_hitbox[i][1], btn_lvl_menu_hitbox[i][2], btn_lvl_menu_hitbox[i][2])){
         Start(i + 1)
       }
+    }
+    return;
+  }
+  if (cosmetics == true){
+    if (MouseInside(0.3*width, 0.03*height, 0.4*width, 0.1*height)){
+        cosmetics = false;
+        stop = false;
     }
     return;
   }
@@ -280,7 +241,7 @@ function mousePressed(){
       lvlmap = true;
     }
     if (MouseInside(btn_start_posx, btn_start_posy[2], btn_start_size_x, btn_start_size_y)){
-      //COSMETICS
+      cosmetics = true;
     }
   }
   else{
@@ -379,6 +340,95 @@ class Knife{
   }
 }
 
+//////////////////
+
+function Start_Menu(){
+  let size = height*0.06
+  image(menu_bg, x_center, height/2, width, height)
+  
+  fill(255);
+  rect(btn_start_posx, btn_start_posy[0], btn_start_size_x, btn_start_size_y, size, size)
+  rect(btn_start_posx, btn_start_posy[1], btn_start_size_x, btn_start_size_y, size, size)
+  rect(btn_start_posx, btn_start_posy[2], btn_start_size_x, btn_start_size_y, size, size)
+  
+  push();
+  textSize(size);
+  textStyle(BOLD);
+  fill(0, 0, 0);
+  textAlign(CENTER, CENTER);
+  text('START', x_center, btn_start_posy[0]+height*0.055);
+  text('LEVELS', x_center, btn_start_posy[1]+height*0.055);
+  text('COSMETICS', x_center, btn_start_posy[2]+height*0.055);
+  pop();
+}
+
+function LvlMap(){
+  background(14, 14, 38);
+
+  let Rsize = height*0.06;
+
+  let delta = 0.03 * width;
+  let offset = 2*delta;
+  let size = 0.225*width;
+
+  fill(255);
+  rect(0.3*width, 0.03*height, 0.4*width, 0.1*height, Rsize, Rsize);
+  push();
+  textSize(Rsize);
+  textStyle(BOLD);
+  fill(0, 0, 0);
+  textAlign(CENTER, CENTER);
+  text('BACK', x_center, 0.03*height+height*0.055);
+  pop();
+  
+  let count = 0;
+  for (let i = 0; i < 4; i++){
+    for (let j = 0; j < 3; j++){
+      count += 1
+      let completed;
+      if (levels[count]) completed = levels[count].COMPLETE;
+      else completed = false;
+      
+      if (completed) fill(0,255,0);
+      else if (isUnlocked(count)) fill(255);
+      else fill(90);
+
+      rect(1.7*offset + j*(size+offset), 4.2*offset + i*(size+offset), size, size, Rsize/2, Rsize/2);
+      push();
+      textSize(Rsize);
+      textStyle(BOLD);
+      fill(0, 0, 0);
+      textAlign(CENTER, CENTER);
+      text(count, 1.7*offset + j*(size+offset) + size/2, 4.2*offset + i*(size+offset) + size/2);
+      pop();
+      let a = 1.7*offset + j*(size+offset);
+      let b = 4.2*offset + i*(size+offset);
+      if (btn_lvl_menu_hitbox.length < count){
+        btn_lvl_menu_hitbox.push([a,b,size])
+      }
+    }
+  }
+}
+
+function Cosmetics(){
+  background(14, 14, 38);
+
+  let Rsize = height*0.06;
+
+  fill(255);
+  rect(0.3*width, 0.03*height, 0.4*width, 0.1*height, Rsize, Rsize);
+  push();
+  textSize(Rsize);
+  textStyle(BOLD);
+  fill(0, 0, 0);
+  textAlign(CENTER, CENTER);
+  text('BACK', x_center, 0.03*height+height*0.055);
+  pop();
+
+}
+
+//////////////////
+
 function Victory(){
   let size = height*0.08
   rect(0.245*width, 0.497*height, 0.5*width, 0.08*height, size, size)
@@ -432,7 +482,9 @@ function Pause(){
 
 }
 
-function KnifeAmountIndicator() {
+//////////////////
+
+function KnifeAmountIndicator(){
   let delta = 0.05 * width;
   let offset = 1*delta;
   for (let i = 0; i < knife_amount; i++) {
@@ -445,10 +497,8 @@ function KnifeAmountIndicator() {
   }
 }
 
-function KnifeCollision() {
-  if (plugged_knifes < 2) return false;
-
-  let collision_distance = width * 0.08;
+function KnifeCollision(){
+  let collision_distance = width * 0.045;
 
   for (let i = 0; i < knifes.length; i++) {
     let a = knifes[i];
